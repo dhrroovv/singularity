@@ -1,4 +1,4 @@
-# Project 1: Deploy a Containerised FastAPI App to AWS by Hand
+# Project 1: Deploy a Containerised FastAPI App to AWS
 
 ## End goal
 
@@ -40,7 +40,7 @@ By the end you should be able to explain, without notes:
 Redis is optional in this project. Run it as a second container on the EC2 box
 (or skip it) to keep the scope small. ElastiCache comes in a later project.
 
-## The app (keep it tiny, ~1 hour)
+## The app (a micro fastAPI app)
 
 FastAPI service with:
 
