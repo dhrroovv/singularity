@@ -144,14 +144,14 @@ Each later project automates one part of this one:
 
 ## Progress checklist
 
-- [ ] App runs locally with docker compose
-- [ ] VPC, subnets, IGW, route tables created
-- [ ] Image pushed to ECR
-- [ ] RDS running in private subnets, locked to `app-sg`
-- [ ] EC2 running the container via IAM role (no keys)
-- [ ] App reachable from the public IP
-- [ ] All five "break it" experiments done and noted below
-- [ ] Everything torn down, billing alarm confirmed
+- [x] App runs locally with docker compose
+- [x] VPC, subnets, IGW, route tables created
+- [x] Image pushed to ECR
+- [x] RDS running in private subnets, locked to `app-sg`
+- [x] EC2 running the container via IAM role (no keys)
+- [x] App reachable from the public IP
+- [x] All five "break it" experiments done and noted below
+- [x] Everything torn down, billing alarm confirmed
 
 ## Notes / what broke
 

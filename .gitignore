@@ -22,6 +22,10 @@ htmlcov/
 .idea/
 .vscode/
 
+# Local Claude Code and MCP config (may hold profiles or tokens)
+.mcp.json
+.claude/settings.local.json
+
 # AWS resource IDs from infra scripts
 infra/ids.env
 infra/ids.env.tmp
