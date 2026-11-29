@@ -226,3 +226,33 @@ app fails fast and notices dead pooled connections. A DB-backed readiness endpoi
 **To improve later:** `compute.sh` skips an existing instance, so it doesn't notice a detached
 profile. Restoring it needed a manual `associate-iam-instance-profile`. Use
 `amazon-ecr-credential-helper` so no ECR token sits on disk.
+
+### Break-it #3: stop the container
+
+**Expected** (from the hint above): nobody notices.
+
+**What happened** (2026-11-29, times UTC):
+
+| Time | Observation |
+| --- | --- |
+| 14:29:50 | `docker stop notes`: Uvicorn shut down cleanly, `Exited (0)`, restart policy `no`. Nothing listening on 8000 |
+| 14:29:51 | From the laptop: curl failed in 0.03 s; `nc` said `Connection refused` on 8000, but port 22 succeeded |
+| | AWS: instance `running`; instance, system and EBS status checks all `ok`; no CloudWatch alarms |
+| After `docker start notes` | `Up 3 seconds`, `/health` and `/notes` 200 (env vars, including `DATABASE_URL`, kept) |
+
+**Why:**
+
+- **Refused, not a timeout.** The security group allowed the packet, so it reached the instance.
+  Nothing was listening, so the kernel answered with a TCP RST straight away. Refused means the
+  network path works and the app isn't running. A timeout (#1) means something on the path drops
+  packets. Port 22 still working rules out the network.
+- **EC2 status checks only see the VM** (hypervisor, OS answering, disks), not the process. A dead
+  app on a healthy VM looks fine to AWS.
+- **No restart.** It exited cleanly (code 0) and the restart policy was `no`. `--restart
+  unless-stopped` wouldn't help here either: a manual `docker stop` is respected. That policy is
+  for crashes and reboots (#5).
+- **Nobody noticed.** No alarm, no health check, no orchestrator. You only find out when a user
+  complains.
+
+**To improve later:** a load balancer health check, so a dead target is taken out of service. ECS,
+so a dead task is replaced. A CloudWatch alarm or uptime check that alerts someone.
