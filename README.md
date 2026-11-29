@@ -256,3 +256,37 @@ profile. Restoring it needed a manual `associate-iam-instance-profile`. Use
 
 **To improve later:** a load balancer health check, so a dead target is taken out of service. ECS,
 so a dead task is replaced. A CloudWatch alarm or uptime check that alerts someone.
+
+### Break-it #4: change the security group's source IP
+
+**Expected** (from the hint above): the app becomes unreachable from the internet.
+
+**What happened** (2026-11-29, times UTC). The port-8000 rule on `app-sg` was changed from my IP
+to `203.0.113.10/32`, an address reserved for documentation that no real host uses:
+
+| Time | Where | Test | Result |
+| --- | --- | --- | --- |
+| 14:33:51 | Laptop | `curl :8000/health` | no response, curl gave up at its 15 s limit |
+| | Laptop | `nc :8000` / `nc :22` | `Operation timed out` / succeeded |
+| | Box | `curl localhost:8000/health` and `/notes` | 200, note returned (RDS fine) |
+| | Box | `curl` to its own public IP on port 8000 | timed out |
+| 14:35:51 | Laptop | after re-running `security-groups.sh` | 200 in 0.08 s |
+
+**Why:**
+
+- **Timeout, not refused.** The app was running (unlike #3). The security group dropped the packets
+  before they reached the instance, the same as #1. The same symptom can come from either the
+  app's security group or the database's.
+- **Rules apply per port.** Port 22 from my IP kept working.
+- **Healthy from the inside.** `localhost` never goes through the network interface, so security
+  groups don't see it. The app's connection to RDS uses a different rule (`db-sg` allows sources
+  carrying `app-sg`). Inside-only checks would miss this. A check from outside catches it.
+- **The box can't reach itself through its own public IP.** The request goes out, is translated to
+  `15.206.82.151`, and comes back from an address the rule doesn't allow. Inside the VPC, use
+  private IPs or security-group references.
+- **Real-life cause:** my home IP changes, or I switch to another Wi-Fi. Re-running
+  `security-groups.sh` fixes it (it removed `203.0.113.10` and added my current IP).
+
+**To improve later:** put a load balancer in front, open to everyone on 443, and let the app accept
+traffic only from the load balancer's security group. Use SSM Session Manager instead of SSH from
+my IP.
