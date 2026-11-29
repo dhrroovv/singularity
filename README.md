@@ -290,3 +290,48 @@ to `203.0.113.10/32`, an address reserved for documentation that no real host us
 **To improve later:** put a load balancer in front, open to everyone on 443, and let the app accept
 traffic only from the load balancer's security group. Use SSM Session Manager instead of SSH from
 my IP.
+
+### Break-it #5: reboot the instance
+
+**Expected** (from the hint above): the container doesn't come back without
+`--restart unless-stopped`.
+
+**What happened** (2026-11-29, times UTC). Rebooted twice: first with restart policy `no`, then
+after `docker update --restart unless-stopped notes`:
+
+| | Reboot 1 (restart `no`) | Reboot 2 (restart `unless-stopped`) |
+| --- | --- | --- |
+| `reboot-instances` | 14:42:18 | 14:51:49 |
+| SSH back | +26 s | +19 s |
+| Boot ID | `d68a5110…` -> `76f372e7…` | -> `d57426e4…` |
+| Public / private IP | unchanged (15.206.82.151 / 10.0.1.165) | unchanged |
+| Docker daemon | enabled, active | enabled, active |
+| Container | `Exited (0)`, 0 listeners on 8000 | `Up`, started 14:52:07 |
+| `/health` from the laptop | refused (0.06 s) until a manual `docker start notes` | 200 at +23 s, no manual step |
+| Data | note 1 still there | note 1 still there |
+
+**Why:**
+
+- **A reboot is not a new instance.** The same root disk, network interface and public IP survive
+  it. The public IP would change on a stop and start, unless it's an Elastic IP. The image, the
+  stopped container and its env vars were still on disk, so a plain `docker start` worked.
+- **Docker came back because systemd brought it back** (`systemctl enable docker` in user data).
+  But the daemon only starts containers whose restart policy says to. With `no`, `notes` stayed
+  stopped.
+- **A clean exit (code 0).** The OS sent SIGTERM at shutdown and Uvicorn shut down gracefully, the
+  same as `docker stop` in #3. The symptom was also the same as #3: refused, not a timeout.
+- **`unless-stopped`:** when the daemon starts, it restores every container that was running,
+  except ones stopped by hand. Its `DATABASE_URL` and port mapping are saved with the container,
+  so no secret has to be fetched again. `RestartCount` stayed 0: it only counts restarts after a
+  crash while the daemon is running.
+- **The database didn't care.** The data lives in RDS, not on the instance.
+
+**What it doesn't fix:** a replaced instance (a new instance starts empty, so it means repeating
+the deploy by hand). An app that hangs while its process is still running (Docker restarts
+processes that exit, not ones that stop responding). A container I stopped myself stays down
+after a reboot, on purpose.
+
+**To improve later:** add `--restart unless-stopped` to the `docker run` command. The live
+container has it, but nothing in the repo records it. A container `HEALTHCHECK`. Then automate the
+deploy so a fresh instance sets itself up (a startup script, ECS task definitions, Auto Scaling
+groups).
