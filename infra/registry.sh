@@ -47,7 +47,9 @@ fi
 
 # EC2 t3.micro is x86_64; this Mac is arm64. Without --platform the container
 # fails on EC2 with "exec format error".
-docker buildx build --platform linux/amd64 \
+# --provenance=false: skip the build attestation, so each push is one image in
+# ECR instead of an index + image + attestation.
+docker buildx build --platform linux/amd64 --provenance=false \
   -t "$REPO_URI:$TAG" -t "$REPO_URI:latest" \
   --push "$REPO_ROOT"
 

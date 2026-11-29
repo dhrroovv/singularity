@@ -156,3 +156,35 @@ Each later project automates one part of this one:
 ## Notes / what broke
 
 _Write what you learned here as you go._
+
+### Break-it #1: remove the `app-sg -> db-sg` rule
+
+**Predicted:** new DB connections time out (dropped, not refused), and the error shows in
+`docker logs`. Already-open connections keep working for a while.
+
+**What happened** (2026-11-29):
+
+| Action | Result |
+| --- | --- |
+| Revoked 5432-from-`app-sg` on `db-sg` (no inbound rules left) | — |
+| `GET /notes` on the existing pooled connection | 200 in ~0.1 s, three times |
+| `docker restart notes` (empty pool), then `GET /health` | 200 (it doesn't touch the DB) |
+| `GET /notes` (needs a new connection) | 500 after 60.1 s |
+| Re-ran `security-groups.sh`, then `GET /notes` | 200 in 0.12 s |
+
+**Why:**
+
+- **Timeout, not "connection refused".** A security group silently drops packets. The SYN to
+  `10.0.2.83:5432` got no reply at all, so asyncpg waited out its default 60 s connect timeout
+  (`TimeoutError`). A drop looks the same as a dead host. A DB timeout usually means: check
+  security groups and routes first.
+- **Old connections survive.** Security groups are stateful: an allowed connection is tracked, and
+  removing the rule doesn't end tracked connections. Tightening a security group won't cut off
+  someone already connected. Use a network ACL (stateless) or kill the connections.
+- **Where the error shows.** The client only sees a bare `500 Internal Server Error` after a minute.
+  The full chain (SQLAlchemy -> asyncpg `connect` -> `TimeoutError`) is only in `docker logs`.
+- **`/health` stayed green throughout.** A load balancer would keep sending traffic to an app that
+  can't serve notes. A readiness check should run `SELECT 1`.
+
+**To improve later:** `connect_args={"timeout": 5}` and `pool_pre_ping=True` on the engine, so the
+app fails fast and notices dead pooled connections. A DB-backed readiness endpoint.
