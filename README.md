@@ -188,3 +188,41 @@ _Write what you learned here as you go._
 
 **To improve later:** `connect_args={"timeout": 5}` and `pool_pre_ping=True` on the engine, so the
 app fails fast and notices dead pooled connections. A DB-backed readiness endpoint.
+
+### Break-it #2: detach the IAM role from the instance
+
+**Predicted:** credentials aren't revoked immediately, so `sts get-caller-identity` keeps working.
+`docker pull` keeps working until the saved ECR token expires. The eventual error is a timeout.
+
+**What happened** (2026-11-29, times UTC):
+
+| Time | Check | Result |
+| --- | --- | --- |
+| 14:12:37 | Baseline | IMDS lists `notes-app-ec2-role`, credentials expire 19:58:18; `sts` and pull OK |
+| 14:12:48 | `disassociate-iam-instance-profile` | association gone by 14:13:03 |
+| 14:13:15 | IMDS `iam/info` | 404, no role listed |
+| | `aws sts get-caller-identity` | `NoCredentials: Unable to locate credentials` |
+| | `docker pull` with the saved login | still works |
+| | `docker logout`, then `aws ecr get-login-password` | `NoCredentials` |
+| | `docker pull` with no login | `no basic auth credentials` |
+| 14:13:38 | After `associate-iam-instance-profile` | IMDS 200, new credentials (expire 20:48:30); login and pull OK |
+| | The app | `GET /notes` 200 throughout; the container doesn't use AWS |
+
+**Why:**
+
+- **Credentials aren't revoked, they just stop being handed out.** The session that expires at 19:58
+  stays valid. But each new `aws` process asks IMDS for credentials, and IMDS now returns 404. So
+  `sts` failed straight away, with "can't *find* credentials", not "credentials rejected". A
+  long-running process that already held them would keep working until they expire.
+- **Detaching a role is not a kill switch.** If credentials leak, revoke the role's active sessions
+  in IAM (a deny on tokens issued before a given time).
+- **`docker pull` doesn't ask IAM.** `docker login` saved a 12-hour ECR token in
+  `~/.docker/config.json`, and Docker sends it straight to the registry. Pulls fail only once that
+  token is gone or expired.
+- **The error is not a timeout.** No request reached IAM, so it failed instantly with "no credentials".
+  Timeout means the network (security groups, routes). `AccessDenied` means a policy.
+  `NoCredentials` or `no basic auth credentials` means no identity.
+
+**To improve later:** `compute.sh` skips an existing instance, so it doesn't notice a detached
+profile. Restoring it needed a manual `associate-iam-instance-profile`. Use
+`amazon-ecr-credential-helper` so no ECR token sits on disk.
