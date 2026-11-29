@@ -3,3 +3,9 @@
 .env
 __pycache__
 .ruff_cache
+
+# Not part of the app: infra scripts and IDs, Claude/MCP config, notes
+infra
+.claude
+.mcp.json
+CLAUDE.md

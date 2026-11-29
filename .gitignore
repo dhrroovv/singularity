@@ -21,3 +21,7 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# AWS resource IDs from infra scripts
+infra/ids.env
+infra/ids.env.tmp
