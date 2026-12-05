@@ -6,7 +6,7 @@ I'm Dhruv, a backend engineer (Python, FastAPI, Postgres, Redis) learning cloud,
 
 This repo is **Project 1**: deploy a small containerised FastAPI notes app to AWS **by hand, using the AWS CLI only** (no Terraform, no CI/CD yet). The point is to understand what happens under the hood: VPCs, subnets, security groups, IAM roles, ECR, RDS, EC2. Later projects will automate each manual step (GitHub Actions, ECS/EKS, Terraform, observability).
 
-`README.md` has the full plan, architecture diagram, "done when" checks and "break it on purpose" experiments. Read it first.
+`README.md` is the project overview: phases, local setup and conventions shared by every phase. Each phase has its own `README_<phase>.md` with its plan, "done when" checks, experiments and notes. `README_1.md` is the project 1 plan, architecture diagram and "break it on purpose" write-ups. Read `README.md` first, then the current phase's file.
 
 ## Target architecture (summary)
 
@@ -23,8 +23,10 @@ Done:
 - AWS account is set up, with a monthly budget of USD 50 and alerts.
 - Decision: do everything via the AWS CLI and cross-check results in the console.
 
-Not started yet:
-- AWS network (Step 2 of the README), then ECR, security groups, RDS, EC2 and the "break it" experiments.
+- Phase 1 complete (2026-11-29): deployed by hand with the scripts in `infra/`, all five "break it" experiments written up in `README_1.md`, everything torn down.
+
+Next:
+- Phase 2: CI with GitHub Actions (`README_2.md`, not written yet).
 
 ## How I want you to work
 
