@@ -163,13 +163,13 @@ _Write what you learned here as you go._
 
 **What happened** (2026-11-29):
 
-| Action | Result |
-| --- | --- |
-| Revoked 5432-from-`app-sg` on `db-sg` (no inbound rules left) | — |
-| `GET /notes` on the existing pooled connection | 200 in ~0.1 s, three times |
-| `docker restart notes` (empty pool), then `GET /health` | 200 (it doesn't touch the DB) |
-| `GET /notes` (needs a new connection) | 500 after 60.1 s |
-| Re-ran `security-groups.sh`, then `GET /notes` | 200 in 0.12 s |
+| Action                                                        | Result                        |
+| ------------------------------------------------------------- | ----------------------------- |
+| Revoked 5432-from-`app-sg` on `db-sg` (no inbound rules left) | —                             |
+| `GET /notes` on the existing pooled connection                | 200 in ~0.1 s, three times    |
+| `docker restart notes` (empty pool), then `GET /health`       | 200 (it doesn't touch the DB) |
+| `GET /notes` (needs a new connection)                         | 500 after 60.1 s              |
+| Re-ran `security-groups.sh`, then `GET /notes`                | 200 in 0.12 s                 |
 
 **Why:**
 
@@ -195,23 +195,23 @@ app fails fast and notices dead pooled connections. A DB-backed readiness endpoi
 
 **What happened** (2026-11-29, times UTC):
 
-| Time | Check | Result |
-| --- | --- | --- |
-| 14:12:37 | Baseline | IMDS lists `notes-app-ec2-role`, credentials expire 19:58:18; `sts` and pull OK |
-| 14:12:48 | `disassociate-iam-instance-profile` | association gone by 14:13:03 |
-| 14:13:15 | IMDS `iam/info` | 404, no role listed |
-| | `aws sts get-caller-identity` | `NoCredentials: Unable to locate credentials` |
-| | `docker pull` with the saved login | still works |
-| | `docker logout`, then `aws ecr get-login-password` | `NoCredentials` |
-| | `docker pull` with no login | `no basic auth credentials` |
-| 14:13:38 | After `associate-iam-instance-profile` | IMDS 200, new credentials (expire 20:48:30); login and pull OK |
-| | The app | `GET /notes` 200 throughout; the container doesn't use AWS |
+| Time     | Check                                              | Result                                                                          |
+| -------- | -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 14:12:37 | Baseline                                           | IMDS lists `notes-app-ec2-role`, credentials expire 19:58:18; `sts` and pull OK |
+| 14:12:48 | `disassociate-iam-instance-profile`                | association gone by 14:13:03                                                    |
+| 14:13:15 | IMDS `iam/info`                                    | 404, no role listed                                                             |
+|          | `aws sts get-caller-identity`                      | `NoCredentials: Unable to locate credentials`                                   |
+|          | `docker pull` with the saved login                 | still works                                                                     |
+|          | `docker logout`, then `aws ecr get-login-password` | `NoCredentials`                                                                 |
+|          | `docker pull` with no login                        | `no basic auth credentials`                                                     |
+| 14:13:38 | After `associate-iam-instance-profile`             | IMDS 200, new credentials (expire 20:48:30); login and pull OK                  |
+|          | The app                                            | `GET /notes` 200 throughout; the container doesn't use AWS                      |
 
 **Why:**
 
 - **Credentials aren't revoked, they just stop being handed out.** The session that expires at 19:58
   stays valid. But each new `aws` process asks IMDS for credentials, and IMDS now returns 404. So
-  `sts` failed straight away, with "can't *find* credentials", not "credentials rejected". A
+  `sts` failed straight away, with "can't _find_ credentials", not "credentials rejected". A
   long-running process that already held them would keep working until they expire.
 - **Detaching a role is not a kill switch.** If credentials leak, revoke the role's active sessions
   in IAM (a deny on tokens issued before a given time).
@@ -232,12 +232,12 @@ profile. Restoring it needed a manual `associate-iam-instance-profile`. Use
 
 **What happened** (2026-11-29, times UTC):
 
-| Time | Observation |
-| --- | --- |
-| 14:29:50 | `docker stop notes`: Uvicorn shut down cleanly, `Exited (0)`, restart policy `no`. Nothing listening on 8000 |
-| 14:29:51 | From the laptop: curl failed in 0.03 s; `nc` said `Connection refused` on 8000, but port 22 succeeded |
-| | AWS: instance `running`; instance, system and EBS status checks all `ok`; no CloudWatch alarms |
-| After `docker start notes` | `Up 3 seconds`, `/health` and `/notes` 200 (env vars, including `DATABASE_URL`, kept) |
+| Time                       | Observation                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 14:29:50                   | `docker stop notes`: Uvicorn shut down cleanly, `Exited (0)`, restart policy `no`. Nothing listening on 8000 |
+| 14:29:51                   | From the laptop: curl failed in 0.03 s; `nc` said `Connection refused` on 8000, but port 22 succeeded        |
+|                            | AWS: instance `running`; instance, system and EBS status checks all `ok`; no CloudWatch alarms               |
+| After `docker start notes` | `Up 3 seconds`, `/health` and `/notes` 200 (env vars, including `DATABASE_URL`, kept)                        |
 
 **Why:**
 
@@ -248,7 +248,7 @@ profile. Restoring it needed a manual `associate-iam-instance-profile`. Use
 - **EC2 status checks only see the VM** (hypervisor, OS answering, disks), not the process. A dead
   app on a healthy VM looks fine to AWS.
 - **No restart.** It exited cleanly (code 0) and the restart policy was `no`. `--restart
-  unless-stopped` wouldn't help here either: a manual `docker stop` is respected. That policy is
+unless-stopped` wouldn't help here either: a manual `docker stop` is respected. That policy is
   for crashes and reboots (#5).
 - **Nobody noticed.** No alarm, no health check, no orchestrator. You only find out when a user
   complains.
@@ -263,13 +263,13 @@ so a dead task is replaced. A CloudWatch alarm or uptime check that alerts someo
 **What happened** (2026-11-29, times UTC). The port-8000 rule on `app-sg` was changed from my IP
 to `203.0.113.10/32`, an address reserved for documentation that no real host uses:
 
-| Time | Where | Test | Result |
-| --- | --- | --- | --- |
-| 14:33:51 | Laptop | `curl :8000/health` | no response, curl gave up at its 15 s limit |
-| | Laptop | `nc :8000` / `nc :22` | `Operation timed out` / succeeded |
-| | Box | `curl localhost:8000/health` and `/notes` | 200, note returned (RDS fine) |
-| | Box | `curl` to its own public IP on port 8000 | timed out |
-| 14:35:51 | Laptop | after re-running `security-groups.sh` | 200 in 0.08 s |
+| Time     | Where  | Test                                      | Result                                      |
+| -------- | ------ | ----------------------------------------- | ------------------------------------------- |
+| 14:33:51 | Laptop | `curl :8000/health`                       | no response, curl gave up at its 15 s limit |
+|          | Laptop | `nc :8000` / `nc :22`                     | `Operation timed out` / succeeded           |
+|          | Box    | `curl localhost:8000/health` and `/notes` | 200, note returned (RDS fine)               |
+|          | Box    | `curl` to its own public IP on port 8000  | timed out                                   |
+| 14:35:51 | Laptop | after re-running `security-groups.sh`     | 200 in 0.08 s                               |
 
 **Why:**
 
@@ -298,16 +298,16 @@ my IP.
 **What happened** (2026-11-29, times UTC). Rebooted twice: first with restart policy `no`, then
 after `docker update --restart unless-stopped notes`:
 
-| | Reboot 1 (restart `no`) | Reboot 2 (restart `unless-stopped`) |
-| --- | --- | --- |
-| `reboot-instances` | 14:42:18 | 14:51:49 |
-| SSH back | +26 s | +19 s |
-| Boot ID | `d68a5110…` -> `76f372e7…` | -> `d57426e4…` |
-| Public / private IP | unchanged (15.206.82.151 / 10.0.1.165) | unchanged |
-| Docker daemon | enabled, active | enabled, active |
-| Container | `Exited (0)`, 0 listeners on 8000 | `Up`, started 14:52:07 |
-| `/health` from the laptop | refused (0.06 s) until a manual `docker start notes` | 200 at +23 s, no manual step |
-| Data | note 1 still there | note 1 still there |
+|                           | Reboot 1 (restart `no`)                              | Reboot 2 (restart `unless-stopped`) |
+| ------------------------- | ---------------------------------------------------- | ----------------------------------- |
+| `reboot-instances`        | 14:42:18                                             | 14:51:49                            |
+| SSH back                  | +26 s                                                | +19 s                               |
+| Boot ID                   | `d68a5110…` -> `76f372e7…`                           | -> `d57426e4…`                      |
+| Public / private IP       | unchanged (15.206.82.151 / 10.0.1.165)               | unchanged                           |
+| Docker daemon             | enabled, active                                      | enabled, active                     |
+| Container                 | `Exited (0)`, 0 listeners on 8000                    | `Up`, started 14:52:07              |
+| `/health` from the laptop | refused (0.06 s) until a manual `docker start notes` | 200 at +23 s, no manual step        |
+| Data                      | note 1 still there                                   | note 1 still there                  |
 
 **Why:**
 
