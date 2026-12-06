@@ -12,7 +12,7 @@ Phase 1 does everything by hand. Each later phase automates one manual step from
 | Phase | Topic | Replaces (from phase 1) | Status | Doc |
 | --- | --- | --- | --- | --- |
 | 1 | Deploy to AWS by hand with the AWS CLI: VPC, ECR, RDS, EC2, IAM | — | Complete, torn down | [README_1.md](README_1.md) |
-| 2 | CI with GitHub Actions | Manual build and push (Step 3) | Next | not written yet |
+| 2 | CI with GitHub Actions | Manual build and push (Step 3) | Planned, next | [README_2.md](README_2.md) |
 | 3 | CD to ECS/EKS | Manual `docker run` on EC2 (Step 5) | Planned | — |
 | 4 | Infrastructure as code (Terraform or CDK) | The CLI scripts in `infra/` (Steps 2 to 5) | Planned | — |
 | 5 | Observability | Reading `docker logs` over SSH (Step 6) | Planned | — |

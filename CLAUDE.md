@@ -26,7 +26,7 @@ Done:
 - Phase 1 complete (2026-11-29): deployed by hand with the scripts in `infra/`, all five "break it" experiments written up in `README_1.md`, everything torn down.
 
 Next:
-- Phase 2: CI with GitHub Actions (`README_2.md`, not written yet).
+- Phase 2: CI with GitHub Actions. The plan is in `README_2.md`; no step started yet.
 
 ## How I want you to work
 
