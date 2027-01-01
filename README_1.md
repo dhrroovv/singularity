@@ -248,7 +248,7 @@ profile. Restoring it needed a manual `associate-iam-instance-profile`. Use
 - **EC2 status checks only see the VM** (hypervisor, OS answering, disks), not the process. A dead
   app on a healthy VM looks fine to AWS.
 - **No restart.** It exited cleanly (code 0) and the restart policy was `no`. `--restart
-unless-stopped` wouldn't help here either: a manual `docker stop` is respected. That policy is
+  unless-stopped` wouldn't help here either: a manual `docker stop` is respected. That policy is
   for crashes and reboots (#5).
 - **Nobody noticed.** No alarm, no health check, no orchestrator. You only find out when a user
   complains.

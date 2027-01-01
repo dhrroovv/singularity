@@ -9,13 +9,13 @@ production, so the focus is on what happens under the hood, not on the app itsel
 
 Phase 1 does everything by hand. Each later phase automates one manual step from it.
 
-| Phase | Topic | Replaces (from phase 1) | Status | Doc |
-| --- | --- | --- | --- | --- |
-| 1 | Deploy to AWS by hand with the AWS CLI: VPC, ECR, RDS, EC2, IAM | — | Complete, torn down | [README_1.md](README_1.md) |
-| 2 | CI with GitHub Actions | Manual build and push (Step 3) | Planned, next | [README_2.md](README_2.md) |
-| 3 | CD to ECS/EKS | Manual `docker run` on EC2 (Step 5) | Planned | — |
-| 4 | Infrastructure as code (Terraform or CDK) | The CLI scripts in `infra/` (Steps 2 to 5) | Planned | — |
-| 5 | Observability | Reading `docker logs` over SSH (Step 6) | Planned | — |
+| Phase | Topic                                                           | Replaces (from phase 1)                    | Status              | Doc                        |
+| ----- | --------------------------------------------------------------- | ------------------------------------------ | ------------------- | -------------------------- |
+| 1     | Deploy to AWS by hand with the AWS CLI: VPC, ECR, RDS, EC2, IAM | —                                          | Complete, torn down | [README_1.md](README_1.md) |
+| 2     | CI with GitHub Actions                                          | Manual build and push (Step 3)             | Planned, next       | [README_2.md](README_2.md) |
+| 3     | CD to ECS/EKS                                                   | Manual `docker run` on EC2 (Step 5)        | Planned             | —                          |
+| 4     | Infrastructure as code (Terraform or CDK)                       | The CLI scripts in `infra/` (Steps 2 to 5) | Planned             | —                          |
+| 5     | Observability                                                   | Reading `docker logs` over SSH (Step 6)    | Planned             | —                          |
 
 Each phase gets its own `README_<phase>.md` with its plan, "done when" checks, experiments and
 notes on what broke. This file only holds what is shared across phases.
@@ -24,11 +24,11 @@ notes on what broke. This file only holds what is shared across phases.
 
 FastAPI service backed by Postgres:
 
-| Endpoint | What it does |
-| --- | --- |
+| Endpoint      | What it does                                             |
+| ------------- | -------------------------------------------------------- |
 | `GET /health` | Returns `{"status": "ok"}` (does not touch the database) |
-| `GET /notes` | Lists notes |
-| `POST /notes` | Creates a note from `{"text": "..."}` |
+| `GET /notes`  | Lists notes                                              |
+| `POST /notes` | Creates a note from `{"text": "..."}`                    |
 
 Stack: Python 3.12, FastAPI, async SQLAlchemy with asyncpg, Alembic, pydantic-settings, Postgres 16.
 Tooling: `uv` for dependencies, `ruff` for lint and format, `pyright` for types.
@@ -107,11 +107,11 @@ uv run ruff check . && uv run ruff format --check . && uv run pyright
 All configuration comes from environment variables (see `.env.example`). The one that matters is
 `DATABASE_URL`, which must use the `postgresql+asyncpg://` scheme:
 
-| Where | `DATABASE_URL` points at |
-| --- | --- |
-| Local, `uv run` | `localhost:5432` (from `.env`) |
-| Local, compose | host `db` (set in `compose.yaml`, overrides `.env`) |
-| AWS | the RDS endpoint, with a URL-encoded password and `?ssl=require` (RDS forces TLS) |
+| Where           | `DATABASE_URL` points at                                                          |
+| --------------- | --------------------------------------------------------------------------------- |
+| Local, `uv run` | `localhost:5432` (from `.env`)                                                    |
+| Local, compose  | host `db` (set in `compose.yaml`, overrides `.env`)                               |
+| AWS             | the RDS endpoint, with a URL-encoded password and `?ssl=require` (RDS forces TLS) |
 
 ## Conventions across phases
 
