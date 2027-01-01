@@ -31,7 +31,7 @@ Done:
 
 Next:
 
-- Phase 3: CD to ECS/EKS. No plan written yet.
+- Phase 3: CD to ECS on Fargate behind a load balancer. The plan is in `README_3.md`; no step started yet.
 
 ## How I want you to work
 
