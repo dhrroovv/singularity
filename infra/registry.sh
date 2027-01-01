@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Step 3: the registry. ECR repository, then build and push the image.
-# Safe to re-run: the repo is created only if missing; each run pushes a new build.
+# Step 3: the registry. ECR repository with immutable tags.
+# Safe to re-run. GitHub Actions builds and pushes the images (phase 2);
+# pass --push to also build and push from this machine.
 source "$(dirname "$0")/common.sh"
 
 REPO_NAME=notes-app
@@ -13,9 +14,15 @@ if aws ecr describe-repositories --repository-names "$REPO_NAME" > /dev/null 2>&
 else
   aws ecr create-repository --repository-name "$REPO_NAME" \
     --image-scanning-configuration scanOnPush=true \
+    --image-tag-mutability IMMUTABLE \
     --tags "Key=Name,Value=$REPO_NAME" "Key=Project,Value=$PROJECT_TAG" > /dev/null
   echo "Created ECR repository $REPO_NAME (scan on push)"
 fi
+
+# Applied on every run, so a repo created earlier becomes immutable too.
+aws ecr put-image-tag-mutability --repository-name "$REPO_NAME" \
+  --image-tag-mutability IMMUTABLE > /dev/null
+echo "Image tags: immutable"
 
 REPO_URI=$(aws ecr describe-repositories --repository-names "$REPO_NAME" \
   --query 'repositories[0].repositoryUri' --output text)
@@ -32,7 +39,9 @@ aws ecr put-lifecycle-policy --repository-name "$REPO_NAME" --lifecycle-policy-t
 }' > /dev/null
 echo "Lifecycle policy: keep 5 newest images"
 
-# --- Build and push ---------------------------------------------------------
+# --- Build and push (only with --push) --------------------------------------
+[[ "${1:-}" == "--push" ]] || exit 0
+
 # Docker logs in with a 12-hour token derived from your IAM identity. The token
 # goes through the pipe straight into Docker; it is never printed or saved here.
 REGISTRY="${REPO_URI%%/*}"
@@ -50,8 +59,8 @@ fi
 # --provenance=false: skip the build attestation, so each push is one image in
 # ECR instead of an index + image + attestation.
 docker buildx build --platform linux/amd64 --provenance=false \
-  -t "$REPO_URI:$TAG" -t "$REPO_URI:latest" \
+  -t "$REPO_URI:$TAG" \
   --push "$REPO_ROOT"
 
 save_id IMAGE_TAG "$TAG"
-echo "Pushed $REPO_URI:$TAG (also :latest)"
+echo "Pushed $REPO_URI:$TAG"

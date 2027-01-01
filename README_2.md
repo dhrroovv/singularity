@@ -119,14 +119,19 @@ For each, predict the failure first, then confirm it:
 ## Progress checklist
 
 - [x] pytest suite passes locally against Postgres
-- [ ] Checks workflow green on a pull request
-- [ ] `main` protected: failing checks block the merge
-- [ ] OIDC provider and `notes-app-github-ci` role created by `infra/ci-access.sh`
-- [ ] ECR repo recreated with immutable tags
+- [x] Checks workflow green on a pull request
+- [x] `main` protected: failing checks block the merge (admin and the Claude app can bypass)
+- [x] OIDC provider and `notes-app-github-ci` role created by `infra/ci-access.sh`
+- [x] ECR repo recreated with immutable tags
 - [ ] Merge to `main` pushes `notes-app:<sha>` to ECR through OIDC, with no stored keys
 - [ ] All five "break it" experiments done and noted below
 - [ ] Teardown updated and tested
 
 ## Notes / what broke
 
-_Write what you learned here as you go._
+### Break it 1: lint error on a pull request
+
+An unused `import os` failed `ruff check` with F401. The later steps (format, pyright, migration,
+pytest) were skipped, because a step runs only if the earlier ones succeeded, so one failure can
+hide others. The Postgres container was still stopped. The pull request showed as blocked; anyone
+on the ruleset's bypass list can still merge it.
