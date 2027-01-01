@@ -123,7 +123,7 @@ For each, predict the failure first, then confirm it:
 - [x] `main` protected: failing checks block the merge (admin and the Claude app can bypass)
 - [x] OIDC provider and `notes-app-github-ci` role created by `infra/ci-access.sh`
 - [x] ECR repo recreated with immutable tags
-- [ ] Merge to `main` pushes `notes-app:<sha>` to ECR through OIDC, with no stored keys
+- [x] Merge to `main` pushes `notes-app:<sha>` to ECR through OIDC, with no stored keys
 - [ ] All five "break it" experiments done and noted below
 - [ ] Teardown updated and tested
 
@@ -135,3 +135,10 @@ An unused `import os` failed `ruff check` with F401. The later steps (format, py
 pytest) were skipped, because a step runs only if the earlier ones succeeded, so one failure can
 hide others. The Postgres container was still stopped. The pull request showed as blocked; anyone
 on the ruleset's bypass list can still merge it.
+
+### Break it 5: same SHA tag twice
+
+Rerunning the merge run succeeded. Every layer came from the cache, so the manifest digest was
+identical and ECR still held one image. Immutability stops a tag from moving to a different digest,
+not a repeat push of the same one. Without the cache a rebuild would likely differ and be rejected,
+so the job now skips the build and push when the commit's tag already exists.
