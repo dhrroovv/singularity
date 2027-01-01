@@ -1,6 +1,6 @@
 # Phase 2: CI with GitHub Actions
 
-**Status:** planned. Back to the [project overview](README.md).
+**Status:** in progress. Back to the [project overview](README.md).
 
 Phase 2 replaces the manual build and push from [phase 1, Step 3](README_1.md#step-3-registry):
 running `infra/registry.sh` on a Mac. After this phase, GitHub Actions checks every change and
@@ -33,7 +33,7 @@ By the end you should be able to explain, without notes:
                                       (trust: repo dhrroovv/singularity, branch main only)
                                    3. log in to ECR
                                    4. buildx --platform linux/amd64 --provenance=false
-                                   5. push notes-app:<sha> and :latest (tags immutable)
+                                   5. push notes-app:<sha> (tags immutable)
 
  AWS (ap-south-1): OIDC provider token.actions.githubusercontent.com
                    IAM role notes-app-github-ci (push to the notes-app repo only)
@@ -67,11 +67,14 @@ New script `infra/ci-access.sh`, safe to re-run, everything tagged `Project=note
 - Create the IAM OIDC identity provider for `token.actions.githubusercontent.com`
   (audience `sts.amazonaws.com`)
 - Create role `notes-app-github-ci` whose trust policy allows `sts:AssumeRoleWithWebIdentity` only
-  when the token's `sub` is `repo:dhrroovv/singularity:ref:refs/heads/main`
+  when the token's `sub` is
+  `repo:dhrroovv@228370600/singularity@1470618568:ref:refs/heads/main` (the numbers are GitHub's
+  permanent owner and repo IDs, which this repo includes in its tokens)
 - Inline policy: `ecr:GetAuthorizationToken` on `*`, and on the `notes-app` repo only:
   `BatchCheckLayerAvailability`, `InitiateLayerUpload`, `UploadLayerPart`,
   `CompleteLayerUpload`, `PutImage`, `BatchGetImage`
-- Recreate the ECR repo with `infra/registry.sh`, this time with tag immutability on
+- Recreate the ECR repo with `infra/registry.sh`, this time with tag immutability on and without
+  pushing `latest` (an immutable tag cannot be pushed a second time)
 - Store the role ARN as a repository variable (an ARN is not a secret)
 - `teardown.sh` removes the role and the provider
   Done when: the provider and role exist, and nothing in GitHub holds an AWS key.
@@ -82,8 +85,8 @@ New script `infra/ci-access.sh`, safe to re-run, everything tagged `Project=note
 - Give it `permissions: id-token: write, contents: read`, and nothing more
 - Steps: `aws-actions/configure-aws-credentials` (assume the role through OIDC),
   `aws-actions/amazon-ecr-login`, `docker/setup-buildx-action`, then `docker/build-push-action`
-  with `platforms: linux/amd64`, `provenance: false`, tags `<sha>` and `latest`, and the GitHub
-  Actions build cache
+  with `platforms: linux/amd64`, `provenance: false`, tag `<sha>`, and the GitHub Actions build
+  cache
 - Pin every third-party action to a full commit SHA, with the version in a comment
   Done when: merging a pull request produces `notes-app:<sha>` in ECR, pushed by the workflow.
 
@@ -115,7 +118,7 @@ For each, predict the failure first, then confirm it:
 
 ## Progress checklist
 
-- [ ] pytest suite passes locally against Postgres
+- [x] pytest suite passes locally against Postgres
 - [ ] Checks workflow green on a pull request
 - [ ] `main` protected: failing checks block the merge
 - [ ] OIDC provider and `notes-app-github-ci` role created by `infra/ci-access.sh`
