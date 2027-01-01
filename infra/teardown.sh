@@ -48,6 +48,21 @@ if aws rds describe-db-subnet-groups --db-subnet-group-name notes-app-db-subnets
   echo "Deleted DB subnet group notes-app-db-subnets"
 fi
 
+# --- CI access (role first: its trust policy references the provider) -------
+if aws iam get-role --role-name notes-app-github-ci > /dev/null 2>&1; then
+  aws iam delete-role-policy --role-name notes-app-github-ci \
+    --policy-name notes-app-github-ci-policy 2> /dev/null || true
+  aws iam delete-role --role-name notes-app-github-ci
+  echo "Deleted IAM role notes-app-github-ci"
+fi
+forget_id CI_ROLE_ARN
+provider="arn:aws:iam::$EXPECTED_ACCOUNT:oidc-provider/token.actions.githubusercontent.com"
+if aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$provider" > /dev/null 2>&1; then
+  aws iam delete-open-id-connect-provider --open-id-connect-provider-arn "$provider"
+  echo "Deleted GitHub OIDC provider"
+fi
+gh variable delete AWS_ROLE_ARN --repo dhrroovv/singularity 2> /dev/null || true
+
 # --- ECR repository (--force also deletes the images in it) -----------------
 if aws ecr describe-repositories --repository-names notes-app > /dev/null 2>&1; then
   aws ecr delete-repository --repository-name notes-app --force > /dev/null
