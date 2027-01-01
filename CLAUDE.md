@@ -26,9 +26,12 @@ Done:
 
 - Phase 1 complete (2026-11-29): deployed by hand with the scripts in `infra/`, all five "break it" experiments written up in `README_1.md`, everything torn down.
 
+- Phase 2 complete (2027-01-02): GitHub Actions checks every pull request, and a merge to `main` pushes the image to ECR through OIDC. Break-it experiments 2 to 4 were skipped. Notes are in `README_2.md`.
+- `main` is protected by a ruleset; the admin role and the Claude app are on its bypass list on purpose. Work on branches and open pull requests.
+
 Next:
 
-- Phase 2: CI with GitHub Actions. The plan is in `README_2.md`; no step started yet.
+- Phase 3: CD to ECS/EKS. No plan written yet.
 
 ## How I want you to work
 

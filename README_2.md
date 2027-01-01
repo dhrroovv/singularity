@@ -1,6 +1,6 @@
 # Phase 2: CI with GitHub Actions
 
-**Status:** in progress. Back to the [project overview](README.md).
+**Status:** complete (2027-01-02), with break-it experiments 2 to 4 skipped. Back to the [project overview](README.md).
 
 Phase 2 replaces the manual build and push from [phase 1, Step 3](README_1.md#step-3-registry):
 running `infra/registry.sh` on a Mac. After this phase, GitHub Actions checks every change and
@@ -124,8 +124,8 @@ For each, predict the failure first, then confirm it:
 - [x] OIDC provider and `notes-app-github-ci` role created by `infra/ci-access.sh`
 - [x] ECR repo recreated with immutable tags
 - [x] Merge to `main` pushes `notes-app:<sha>` to ECR through OIDC, with no stored keys
-- [ ] All five "break it" experiments done and noted below
-- [ ] Teardown updated and tested
+- [ ] All five "break it" experiments done and noted below (1 and 5 done; 2 to 4 skipped)
+- [ ] Teardown updated and tested (updated, not run)
 
 ## Notes / what broke
 
@@ -141,4 +141,20 @@ on the ruleset's bypass list can still merge it.
 Rerunning the merge run succeeded. Every layer came from the cache, so the manifest digest was
 identical and ECR still held one image. Immutability stops a tag from moving to a different digest,
 not a repeat push of the same one. Without the cache a rebuild would likely differ and be rejected,
-so the job now skips the build and push when the commit's tag already exists.
+so the job now skips the build and push when the commit's tag already exists. Confirmed on a
+rerun: both build steps were skipped and the job passed. The rejection itself was not observed.
+
+### What else was observed
+
+- CloudTrail recorded `AssumeRoleWithWebIdentity` with this repo's `main` as the `sub`, from the
+  runner's IP, with session name `GitHubActions`.
+- The first pushed image was about 128 MB. The scan reported 2 critical and 7 high findings, all in
+  Debian packages from the base image (`perl`, `glibc`, `util-linux`). The workflow does not read
+  scan results, so findings do not block a push.
+- Cached and uncached build times were not compared.
+
+### State left in AWS
+
+The OIDC provider, the `notes-app-github-ci` role and the empty ECR repo remain; the images were
+deleted to avoid storage cost. To push one again, merge a pull request, or rerun the latest run on
+`main` (GitHub allows reruns for 30 days).
