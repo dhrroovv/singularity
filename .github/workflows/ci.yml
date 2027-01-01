@@ -74,10 +74,20 @@ jobs:
       - uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         id: ecr
 
-      # A BuildKit builder that supports the GitHub Actions layer cache.
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Tags are immutable, so a rerun of the same commit has nothing to push.
+      - name: Check for an existing image
+        id: image
+        run: |
+          count=$(aws ecr batch-get-image --repository-name notes-app \
+            --image-ids imageTag="$GITHUB_SHA" --query 'length(images)' --output text)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # A BuildKit builder that supports the GitHub Actions layer cache.
+      - if: steps.image.outputs.count == '0'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - if: steps.image.outputs.count == '0'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64
