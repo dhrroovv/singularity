@@ -18,6 +18,7 @@ This repo is **Project 1**: deploy a small containerised FastAPI notes app to AW
 ## Current state
 
 Done:
+
 - App scaffolded and tested locally: FastAPI, async SQLAlchemy, asyncpg, Alembic. Endpoints: `GET /health`, `GET /notes`, `POST /notes`.
 - `Dockerfile` (python:3.12-slim, uv, `fastapi run` on port 8000) and `compose.yaml` (app + Postgres 16) work locally.
 - AWS account is set up, with a monthly budget of USD 50 and alerts.
@@ -26,6 +27,7 @@ Done:
 - Phase 1 complete (2026-11-29): deployed by hand with the scripts in `infra/`, all five "break it" experiments written up in `README_1.md`, everything torn down.
 
 Next:
+
 - Phase 2: CI with GitHub Actions. The plan is in `README_2.md`; no step started yet.
 
 ## How I want you to work
